@@ -153,6 +153,42 @@ h1 {
   color: var(--ink);
 }
 
+.group-label {
+  font-size: var(--size-s);
+  font-weight: 500;
+  color: var(--muted);
+  margin: 0.1rem 0 0.7rem;
+}
+
+.group-label.later { margin-top: 1.4rem; }
+
+/* Letters and numerals are laid out at 32px and scaled up with transform only. */
+.glyph {
+  display: block;
+  font-size: var(--size-l);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  transform-origin: center;
+}
+
+.name-row { display: flex; gap: 0.35rem; justify-content: center; align-items: flex-start; }
+.name-col { display: flex; flex-direction: column; align-items: center; gap: 0.9rem; min-width: 2.6rem; }
+.name-col .glyph { font-size: var(--size-l); }
+.name-col .idx { font-size: var(--size-m); font-weight: 500; color: var(--muted); min-height: 1.4em; }
+
+.pattern { display: flex; flex-wrap: nowrap; justify-content: center; align-items: center; gap: 0.35rem; width: 100%; }
+.art > .pattern { width: 100%; min-width: 0; justify-self: stretch; }
+.pattern .pcell { flex: 0 1 3.3rem; width: 3.3rem; height: auto; aspect-ratio: 1; min-width: 0; }
+.pcell { width: 3.6rem; height: 3.6rem; display: grid; place-items: center; }
+.pcell svg { width: 100%; height: 100%; display: block; }
+.pcell .emoji { font-size: var(--size-l); }
+.pcell.blank { border: 3px dashed var(--muted); border-radius: 14px; }
+.ask { font-size: var(--size-m); font-weight: 500; color: var(--muted); text-align: center; }
+
+.tile .art .glyph { font-size: var(--size-l); }
+
 /* Deck */
 #deck { display: flex; flex-direction: column; flex: 1; min-height: 0; }
 
@@ -268,6 +304,7 @@ h1 {
 }
 
 .back .art { flex: 0 1 auto; height: 45%; }
+.back .art.tall { height: 56%; }
 .back .art svg { max-height: 12rem; }
 
 .back .word {
@@ -340,6 +377,10 @@ button:focus-visible, .tile:focus-visible {
   button:active:not(.flip), .tile:active { transform: none; }
 }
 
+@media (max-width: 430px) {
+  .face { padding-left: 0.75rem; padding-right: 0.75rem; }
+}
+
 @media (max-height: 560px) {
   .front .art, .back .art { min-height: 0; }
   h1 { margin: 0.25rem 0 0.6rem; }
@@ -351,7 +392,10 @@ button:focus-visible, .tile:focus-visible {
   <section id="picker" aria-labelledby="pickTitle">
     <div class="top"><span>Samaya</span><span>Flashcards</span></div>
     <h1 id="pickTitle">Pick a deck</h1>
-    <div class="tiles" id="tiles"></div>
+    <div class="group-label" id="schoolLabel">From school</div>
+    <div class="tiles" id="schoolTiles" aria-labelledby="schoolLabel"></div>
+    <div class="group-label later" id="moreLabel">More decks</div>
+    <div class="tiles" id="tiles" aria-labelledby="moreLabel"></div>
   </section>
 
   <section id="deck" hidden aria-label="Flashcard deck">
@@ -413,7 +457,67 @@ button:focus-visible, .tile:focus-visible {
     Diamond: '<polygon points="100,14 172,100 100,186 28,100" fill="#2b6cb0" stroke="#2b6cb0" stroke-width="6" stroke-linejoin="round"/>'
   };
 
+  Object.assign(SHAPES, {
+    Pentagon: '<polygon points="100.0,20.0 176.1,75.3 147.0,164.7 53.0,164.7 23.9,75.3" fill="#0e7490" stroke="#0e7490" stroke-width="6" stroke-linejoin="round"/>',
+    Hexagon: '<polygon points="100.0,18.0 171.0,59.0 171.0,141.0 100.0,182.0 29.0,141.0 29.0,59.0" fill="#c47b0a" stroke="#c47b0a" stroke-width="6" stroke-linejoin="round"/>',
+    Octagon: '<polygon points="131.4,24.2 175.8,68.6 175.8,131.4 131.4,175.8 68.6,175.8 24.2,131.4 24.2,68.6 68.6,24.2" fill="#c2410c" stroke="#c2410c" stroke-width="6" stroke-linejoin="round"/>',
+    Crescent: '<path d="M118 20 A 82 82 0 1 0 118 180 A 64 64 0 1 1 118 20 Z" fill="#334155"/>',
+    Trapezoid: '<polygon points="58,46 142,46 184,154 16,154" fill="#2f7d4a" stroke="#2f7d4a" stroke-width="6" stroke-linejoin="round"/>',
+    Semicircle: '<path d="M16 132 A 84 84 0 0 1 184 132 Z" fill="#2b6cb0" stroke="#2b6cb0" stroke-width="4" stroke-linejoin="round"/>'
+  });
+
   function shapeArt(name) { return svg(SHAPES[name], name); }
+
+  function glyph(text, label) {
+    return '<span class="glyph" role="img" aria-label="' + (label || text) + '">' + text + "</span>";
+  }
+
+  // Ten-frames: one full frame of ten, plus a second frame with the extra dots.
+  function tenFrame(filled) {
+    var cell = 38, x0 = 5, y0 = 62, out = "";
+    for (var i = 0; i < 10; i++) {
+      var col = i % 5, row = Math.floor(i / 5);
+      var x = x0 + col * cell, y = y0 + row * cell;
+      out += '<rect x="' + x + '" y="' + y + '" width="' + cell + '" height="' + cell + '" fill="#ffffff" stroke="#9ca3af" stroke-width="2"/>';
+      if (i < filled) out += '<circle cx="' + (x + cell / 2) + '" cy="' + (y + cell / 2) + '" r="13" fill="' + INK + '"/>';
+    }
+    return out;
+  }
+
+  function tenFramesArt(n) {
+    var extra = n - 10;
+    var inner;
+    if (extra > 0) inner = '<g transform="translate(0,-58)">' + tenFrame(10) + '</g><g transform="translate(0,30)">' + tenFrame(extra) + "</g>";
+    else inner = '<g transform="translate(0,-14)">' + tenFrame(10) + "</g>";
+    return '<svg viewBox="0 0 200 200" role="img" aria-label="' + n + ' dots in ten-frames">' + inner + "</svg>";
+  }
+
+  // Pattern pieces
+  var PAT = {
+    R: svg('<circle cx="100" cy="100" r="80" fill="#d62828"/>', "red circle"),
+    B: svg('<circle cx="100" cy="100" r="80" fill="#2b6cb0"/>', "blue circle"),
+    Y: svg('<rect x="22" y="22" width="156" height="156" rx="10" fill="#f2c230"/>', "yellow square"),
+    G: svg('<rect x="22" y="22" width="156" height="156" rx="10" fill="#2f7d4a"/>', "green square"),
+    O: svg('<polygon points="100,18 184,170 16,170" fill="#e8751a" stroke="#e8751a" stroke-width="8" stroke-linejoin="round"/>', "orange triangle"),
+    T: svg('<polygon points="100,18 184,170 16,170" fill="#0e7490" stroke="#0e7490" stroke-width="8" stroke-linejoin="round"/>', "teal triangle"),
+    a: emoji("🍎"),
+    b: emoji("🍌"),
+    g: emoji("🍇")
+  };
+
+  function tilePattern() {
+    return '<span style="display:flex;gap:0.3rem">' + ["R", "B", "R", "B"].map(function (k) {
+      return '<span class="pcell" style="width:1.25rem;height:1.25rem">' + PAT[k] + "</span>";
+    }).join("") + "</span>";
+  }
+
+  function patternRow(seq, answer) {
+    var cells = seq.map(function (k, i) {
+      return '<span class="pcell">' + PAT[k] + "</span>";
+    }).join("");
+    cells += answer ? '<span class="pcell">' + PAT[answer] + "</span>" : '<span class="pcell blank" role="img" aria-label="blank"></span>';
+    return '<span class="pattern">' + cells + "</span>";
+  }
 
   // Dot patterns: dice layouts for 1-6, two rows for 7-10. No numerals on the front.
   var DOTS = {
@@ -441,7 +545,116 @@ button:focus-visible, .tile:focus-visible {
   // Card: [English, Kannada or "", picture]
   function e(en, kn, pic) { return { en: en, kn: kn, pic: pic }; }
 
-  var DECKS = [
+  var SCHOOL = [
+    { id: "capital-letters", name: "Capital letters", group: "school", accent: "var(--blue)", tile: glyph("G"), cards: [] },
+    { id: "lowercase-letters", name: "Lowercase letters", group: "school", accent: "var(--green)", tile: glyph("y"), cards: [] },
+    { id: "numbers-10-20", name: "Numbers 10–20", group: "school", accent: "var(--amber)", tile: glyph("13"), cards: [] },
+    { id: "shapes-2", name: "Shapes 2", group: "school", accent: "var(--teal)", tile: shapeArt("Octagon"), cards: [] },
+    { id: "my-name", name: "My name", group: "school", accent: "var(--rust)", tile: glyph("S"), cards: [] },
+    { id: "patterns", name: "Patterns", group: "school", accent: "var(--slate)", tile: tilePattern(), cards: [] }
+  ];
+
+  (function buildSchool() {
+    var PIC = {
+      A: ["Apple", "🍎"], B: ["Ball", "⚽"], C: ["Cat", "🐱"], D: ["Dog", "🐶"], E: ["Elephant", "🐘"],
+      F: ["Frog", "🐸"], G: ["Grapes", "🍇"], H: ["Hat", "🎩"], I: ["Igloo", ""], J: ["Juice", "🧃"],
+      K: ["Kite", "🪁"], L: ["Lion", "🦁"], M: ["Mango", "🥭"], N: ["Nest", "🪺"], O: ["Orange", "🍊"],
+      P: ["Pencil", "✏️"], Q: ["Queen", "👸"], R: ["Rabbit", "🐰"], S: ["Sun", "☀️"], T: ["Turtle", "🐢"],
+      U: ["Umbrella", "☂️"], V: ["Violin", "🎻"], W: ["Watermelon", "🍉"], X: ["Xylophone", ""],
+      Y: ["Yo-yo", "🪀"], Z: ["Zebra", "🦓"]
+    };
+    PIC.I[2] = svg('<path d="M30 150 A70 70 0 0 1 170 150 Z" fill="#dbeafe" stroke="#334155" stroke-width="5"/><path d="M80 150 A20 26 0 0 1 120 150 Z" fill="#334155"/><path d="M48 118 A52 52 0 0 1 152 118" fill="none" stroke="#94a3b8" stroke-width="4"/><path d="M62 92 A40 40 0 0 1 138 92" fill="none" stroke="#94a3b8" stroke-width="4"/><line x1="20" y1="150" x2="180" y2="150" stroke="#334155" stroke-width="5" stroke-linecap="round"/>', "Igloo");
+    PIC.X[2] = svg('<rect x="24" y="50" width="152" height="22" rx="6" fill="#c2410c"/><rect x="30" y="82" width="140" height="22" rx="6" fill="#c47b0a"/><rect x="36" y="114" width="128" height="22" rx="6" fill="#2f7d4a"/><rect x="42" y="146" width="116" height="22" rx="6" fill="#2b6cb0"/><line x1="60" y1="40" x2="150" y2="180" stroke="#7a4a24" stroke-width="6" stroke-linecap="round"/>', "Xylophone");
+
+    function picOf(L) { var p = PIC[L]; return p[2] ? p[2] : emoji(p[1]); }
+
+    function letterCard(letter, pair) {
+      var L = letter.toUpperCase();
+      return {
+        en: letter,
+        kn: "",
+        front: '<span class="art">' + glyph(letter) + "</span>",
+        back: '<span class="art">' + picOf(L) + '</span><span class="word">' + (pair ? L + " " + letter : letter) + '</span><span class="word">' + PIC[L][0] + "</span>",
+        say: letter + ". " + PIC[L][0]
+      };
+    }
+
+    var caps = "GJKNPVXZ" + "ABCDEFHILMOQRSTUWY";
+    var lows = "y" + "eghjklnpruvwx" + "abcdfimoqstz";
+    SCHOOL[0].cards = caps.split("").map(function (c) { return letterCard(c, false); });
+    SCHOOL[1].cards = lows.split("").map(function (c) { return letterCard(c, true); });
+
+    var NUMS = [
+      [10, "Ten", "ಹತ್ತು"], [13, "Thirteen", "ಹದಿಮೂರು"], [14, "Fourteen", "ಹದಿನಾಲ್ಕು"],
+      [15, "Fifteen", "ಹದಿನೈದು"], [16, "Sixteen", "ಹದಿನಾರು"], [18, "Eighteen", "ಹದಿನೆಂಟು"],
+      [20, "Twenty", "ಇಪ್ಪತ್ತು"], [11, "Eleven", "ಹನ್ನೊಂದು"], [12, "Twelve", "ಹನ್ನೆರಡು"],
+      [17, "Seventeen", "ಹದಿನೇಳು"], [19, "Nineteen", "ಹತ್ತೊಂಬತ್ತು"]
+    ];
+    NUMS.sort(function (a, b) {
+      var first = [10, 13, 14, 15, 16, 18, 20];
+      var ia = first.indexOf(a[0]), ib = first.indexOf(b[0]);
+      if (ia < 0) ia = 100 + a[0];
+      if (ib < 0) ib = 100 + b[0];
+      return ia - ib;
+    });
+    SCHOOL[2].cards = NUMS.map(function (r) {
+      var art = tenFramesArt(r[0]);
+      return {
+        en: r[1], kn: r[2],
+        front: '<span class="art">' + glyph(String(r[0])) + "</span>",
+        back: '<span class="art tall">' + art + '</span><span class="numeral">' + r[0] + '</span><span class="word">' + r[1] + '</span><span class="kn" lang="kn">' + r[2] + "</span>",
+        say: r[1]
+      };
+    });
+
+    [["Diamond", ""], ["Octagon", ""], ["Pentagon", ""], ["Hexagon", ""], ["Heart", "ಹೃದಯ"],
+     ["Crescent", ""], ["Trapezoid", ""], ["Semicircle", ""]].forEach(function (r) {
+      SCHOOL[3].cards.push(e(r[0], r[1], shapeArt(r[0])));
+    });
+
+    var NAME = "SAMAYA";
+    NAME.split("").forEach(function (ch, i) {
+      SCHOOL[4].cards.push({
+        en: ch, kn: "",
+        front: '<span class="art">' + glyph(ch) + "</span>",
+        back: '<span class="art">' + glyph(ch) + '</span><span class="word">Samaya</span>',
+        say: ch
+      });
+    });
+    function nameRow(numbered) {
+      return '<span class="name-row">' + NAME.split("").map(function (ch, i) {
+        return '<span class="name-col"><span class="glyph">' + ch + '</span>' + (numbered ? '<span class="idx">' + (i + 1) + "</span>" : "") + "</span>";
+      }).join("") + "</span>";
+    }
+    SCHOOL[4].cards.push({
+      en: "Samaya", kn: "",
+      front: '<span class="art">' + nameRow(false) + "</span>",
+      back: '<span class="art">' + nameRow(true) + '</span><span class="word">6 letters</span>',
+      say: "Samaya"
+    });
+
+    var PATTERNS = [
+      ["AB", ["R", "B", "R", "B", "R"], "B"],
+      ["AB", ["Y", "G", "Y", "G", "Y"], "G"],
+      ["AB", ["a", "b", "a", "b", "a"], "b"],
+      ["ABB", ["O", "T", "T", "O", "T"], "T"],
+      ["ABB", ["a", "g", "g", "a", "g"], "g"],
+      ["AAB", ["B", "B", "Y", "B", "B"], "Y"],
+      ["AAB", ["b", "b", "a", "b", "b"], "a"],
+      ["ABC", ["R", "Y", "B", "R", "Y"], "B"],
+      ["ABC", ["a", "b", "g", "a", "b"], "g"]
+    ];
+    SCHOOL[5].cards = PATTERNS.map(function (r) {
+      return {
+        en: "What comes next?", kn: "",
+        front: '<span class="art">' + patternRow(r[1], "") + '</span><span class="ask">What comes next?</span>',
+        back: '<span class="art">' + patternRow(r[1], r[2]) + "</span>",
+        say: "What comes next?"
+      };
+    });
+  })();
+
+  var DECKS = SCHOOL.concat([
     { id: "colors", name: "Colors", accent: "var(--blue)", tile: colorArt("Blue"), cards: [
       e("Red", "ಕೆಂಪು", colorArt("Red")),
       e("Blue", "ನೀಲಿ", colorArt("Blue")),
@@ -458,9 +671,7 @@ button:focus-visible, .tile:focus-visible {
       e("Triangle", "ತ್ರಿಕೋನ", shapeArt("Triangle")),
       e("Rectangle", "ಆಯತ", shapeArt("Rectangle")),
       e("Star", "ನಕ್ಷತ್ರ", shapeArt("Star")),
-      e("Oval", "", shapeArt("Oval")),
-      e("Heart", "ಹೃದಯ", shapeArt("Heart")),
-      e("Diamond", "", shapeArt("Diamond"))
+      e("Oval", "", shapeArt("Oval"))
     ] },
     { id: "numbers", name: "Numbers 1–10", accent: "var(--amber)", tile: dotsArt(3), cards: [
       e("One", "ಒಂದು", dotsArt(1)),
@@ -538,13 +749,14 @@ button:focus-visible, .tile:focus-visible {
       e("Helicopter", "", emoji("🚁")),
       e("Auto rickshaw", "ಆಟೋ", emoji("🛺"))
     ] }
-  ];
+  ]);
 
 
   // ---------- state ----------
   var picker = document.getElementById("picker");
   var deckView = document.getElementById("deck");
   var tiles = document.getElementById("tiles");
+  var schoolTiles = document.getElementById("schoolTiles");
   var stage = document.getElementById("stage");
   var flip = document.getElementById("flip");
   var front = document.getElementById("front");
@@ -568,9 +780,14 @@ button:focus-visible, .tile:focus-visible {
 
   function render() {
     var card = deck.cards[index];
-    var numeral = deck.id === "numbers" ? '<span class="numeral">' + (index + 1) + "</span>" : "";
-    front.innerHTML = '<span class="art">' + card.pic + "</span>";
-    back.innerHTML = '<span class="art">' + card.pic + "</span>" + numeral + words(card);
+    if (card.front) {
+      front.innerHTML = card.front;
+      back.innerHTML = card.back;
+    } else {
+      var numeral = deck.id === "numbers" ? '<span class="numeral">' + (index + 1) + "</span>" : "";
+      front.innerHTML = '<span class="art">' + card.pic + "</span>";
+      back.innerHTML = '<span class="art">' + card.pic + "</span>" + numeral + words(card);
+    }
     pos.textContent = (index + 1) + " / " + deck.cards.length;
     setFlipped(false);
     fitEmoji();
@@ -595,7 +812,8 @@ button:focus-visible, .tile:focus-visible {
       if (!box.width || !box.height) continue;
       var side = Math.min(box.width, box.height);
       var inTile = !!t.closest(".tile");
-      var scale = inTile ? Math.min(2, side / 32) : Math.max(1.5, Math.min(5.5, (side * 0.86) / 32));
+      var inCell = !!t.closest(".pcell");
+      var scale = inCell ? Math.max(0.6, Math.min(1.7, (side * 0.95) / 32)) : inTile ? Math.min(2, side / 32) : Math.max(1.5, Math.min(5.5, (side * 0.86) / 32));
       t.style.transform = "scale(" + scale.toFixed(2) + ")";
     }
   }
@@ -645,7 +863,7 @@ button:focus-visible, .tile:focus-visible {
     b.style.setProperty("--accent", d.accent);
     b.innerHTML = '<span class="art">' + d.tile + '</span><span class="name">' + d.name + "</span>";
     b.addEventListener("click", function () { openDeck(d.id); });
-    tiles.appendChild(b);
+    (d.group === "school" ? schoolTiles : tiles).appendChild(b);
   });
 
   // ---------- controls ----------
@@ -701,11 +919,35 @@ button:focus-visible, .tile:focus-visible {
     if (!canSpeak || !deck) return;
     var card = deck.cards[index];
     stopSpeech();
-    var u = new SpeechSynthesisUtterance(card.en);
+    var u = new SpeechSynthesisUtterance(card.say || card.en);
     u.lang = "en-US";
     u.rate = 0.85;
     window.speechSynthesis.speak(u);
   });
+
+  // Glyphs (letters, numerals) use the same transform scaling as emoji.
+  function fitGlyphs() {
+    var items = document.querySelectorAll(".glyph");
+    for (var i = 0; i < items.length; i++) {
+      var t = items[i];
+      t.style.transform = "";
+      var holder = t.closest(".art");
+      if (!holder) continue;
+      var box = holder.getBoundingClientRect();
+      if (!box.width || !box.height) continue;
+      var inTile = !!t.closest(".tile");
+      var inName = !!t.closest(".name-row");
+      var base = t.getBoundingClientRect();
+      var scale;
+      if (inTile) scale = 1.8;
+      else if (inName) scale = Math.min(2, (holder.clientWidth * 0.9) / (base.width * NAME_LEN));
+      else scale = Math.max(1.5, Math.min(5.5, (Math.min(box.width, box.height) * 0.8) / 32));
+      t.style.transform = "scale(" + scale.toFixed(2) + ")";
+    }
+  }
+  var NAME_LEN = 6.6;
+  var fitEmojiBase = fitEmoji;
+  fitEmoji = function () { fitEmojiBase(); fitGlyphs(); };
 
   window.addEventListener("resize", fitEmoji);
   // Load the Kannada font early; the words sit on the hidden back of the card.
